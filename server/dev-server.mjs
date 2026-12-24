@@ -12,7 +12,8 @@ createServer((req,res) => {
   catch { res.writeHead(400).end("Bad request"); return; }
   const isCore = pathname === "/project-core.js";
   const root = isCore ? coreRoot : webRoot;
-  const file = isCore ? coreFile : resolve(join(webRoot, normalize(pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, ""))));
+  const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+  const file = isCore ? coreFile : resolve(join(webRoot, normalize(relative)));
   if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end("Forbidden"); return; }
   try {
     if (!statSync(file).isFile()) throw new Error("Not a file");
