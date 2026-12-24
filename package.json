@@ -1,0 +1,1 @@
+{"name":"design-cut","version":"0.1.0","private":true,"type":"module","engines":{"node":">=22.6.0"},"scripts":{"dev":"node server/dev-server.mjs","test":"node --test packages/project-core/test/*.test.js","check":"node --check server/dev-server.mjs && node --check packages/project-core/src/project.js && node --check apps/web/app.js"}}
