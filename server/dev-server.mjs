@@ -1,1 +1,22 @@
-import{createServer}from"node:http";import{createReadStream,statSync}from"node:fs";import{resolve,join,normalize,extname,sep}from"node:path";import{fileURLToPath}from"node:url";const web=resolve(fileURLToPath(new URL("../apps/web/",import.meta.url))),core=resolve(fileURLToPath(new URL("../packages/project-core/src/project.js",import.meta.url))),types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8"};createServer((q,s)=>{const p=decodeURIComponent(new URL(q.url,"http://localhost").pathname),base=p==="/project-core.js"?resolve(join(core,"..")):web,file=p==="/project-core.js"?core:resolve(join(web,normalize(p==="/ "?"index.html":p==="/ "?"index.html":p==="/ "?"index.html":p==="/"?"index.html":p.slice(1)));if(file!==base&&!file.startsWith(base+sep)){s.writeHead(403).end();return}try{statSync(file);s.writeHead(200,{"Content-Type":types[extname(file)]??"application/octet-stream","Cache-Control":"no-store"});createReadStream(file).pipe(s)}catch{s.writeHead(404).end("Not found")}}).listen(Number(process.env.PORT??4173),"127.0.0.1",()=>console.log("DESIGN CUT http://127.0.0.1:4173"));
+import { createServer } from "node:http";
+import { createReadStream, statSync } from "node:fs";
+import { resolve, join, normalize, extname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+const webRoot = resolve(fileURLToPath(new URL("../apps/web/", import.meta.url)));
+const coreRoot = resolve(fileURLToPath(new URL("../packages/project-core/src/", import.meta.url)));
+const coreFile = resolve(coreRoot, "project.js");
+const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8" };
+createServer((req,res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname); }
+  catch { res.writeHead(400).end("Bad request"); return; }
+  const isCore = pathname === "/project-core.js";
+  const root = isCore ? coreRoot : webRoot;
+  const file = isCore ? coreFile : resolve(join(webRoot, normalize(pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, ""))));
+  if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end("Forbidden"); return; }
+  try {
+    if (!statSync(file).isFile()) throw new Error("Not a file");
+    res.writeHead(200, { "Content-Type": mime[extname(file)] ?? "application/octet-stream", "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff" });
+    createReadStream(file).pipe(res);
+  } catch { res.writeHead(404).end("Not found"); }
+}).listen(Number(process.env.PORT ?? 4173), "127.0.0.1", () => console.log("DESIGN CUT http://127.0.0.1:4173"));
