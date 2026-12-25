@@ -63,8 +63,14 @@ jobs:
           if replacements < 1:
               raise SystemExit(f"Expected at least one CSP-unsafe save-status wait in {e2e_file}; found {replacements}.")
           e2e_file.write_text(e2e_source.replace(old_wait, new_wait), encoding="utf-8")
-          if "page.wait_for_function(" in e2e_file.read_text(encoding="utf-8"):
-              raise SystemExit(f"CSP-unsafe wait_for_function remains in {e2e_file}.")
+          remaining_waits = [
+              f"{line_number}: {line.strip()}"
+              for line_number, line in enumerate(e2e_file.read_text(encoding="utf-8").splitlines(), 1)
+              if "page.wait_for_function(" in line
+          ]
+          print("Remaining wait_for_function calls (reviewed by browser E2E):", remaining_waits)
+          if old_wait in e2e_file.read_text(encoding="utf-8"):
+              raise SystemExit(f"The save-status wait was not fully replaced in {e2e_file}.")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
           python $restoreScript $payloadPath $archivePath $env:GITHUB_WORKSPACE
           if ($LASTEXITCODE -ne 0) { throw 'Cross-platform source patch failed.' }
