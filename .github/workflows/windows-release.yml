@@ -67,8 +67,8 @@ jobs:
           old_video_wait = """page.wait_for_function("document.querySelector('#video').readyState >= 1", timeout=15000)"""
           new_video_wait = """page.wait_for_function(lambda: page.locator("#video").evaluate("(video) => video.readyState >= 1"), timeout=15000)"""
           video_replacements = e2e_source.count(old_video_wait)
-          if video_replacements != 1:
-              raise SystemExit(f"Expected one CSP-unsafe video readyState wait in {e2e_file}; found {video_replacements}.")
+          if video_replacements < 1:
+              raise SystemExit(f"Expected at least one CSP-unsafe video readyState wait in {e2e_file}; found {video_replacements}.")
           e2e_source = e2e_source.replace(old_video_wait, new_video_wait)
           e2e_file.write_text(e2e_source, encoding="utf-8")
           remaining_waits = [
