@@ -49,13 +49,13 @@ jobs:
           test_file = destination / "tests" / "comfy-adapter.integration.test.js"
           test_source = test_file.read_text(encoding="utf-8")
           import re
-          test_source, replacements = re.subn(r"""(['"])/tmp/design-cut-comfy-XXXXXX\\1""", "designCutJoin(designCutTmpdir(), 'design-cut-comfy-')", test_source)
+          test_source, replacements = re.subn(r"""['"]/tmp/design-cut-comfy-XXXXXX['"]""", "designCutJoin(designCutTmpdir(), 'design-cut-comfy-')", test_source)
           if replacements != 1:
               raise SystemExit(f"Expected one hard-coded Linux temp path in {test_file}; found {replacements}.")
-          if "designCutTmpdir" not in test_source:
-              test_source = "import { tmpdir as designCutTmpdir } from 'node:os';\\n" + test_source
-          if "designCutJoin" not in test_source:
-              test_source = "import { join as designCutJoin } from 'node:path';\\n" + test_source
+          if "from 'node:os'" not in test_source:
+              test_source = "import { tmpdir as designCutTmpdir } from 'node:os';" + chr(10) + test_source
+          if "from 'node:path'" not in test_source:
+              test_source = "import { join as designCutJoin } from 'node:path';" + chr(10) + test_source
           test_file.write_text(test_source, encoding="utf-8")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
           python $restoreScript $payloadPath $archivePath $env:GITHUB_WORKSPACE
