@@ -57,6 +57,18 @@ jobs:
           test_file.write_text(test_source, encoding="utf-8")
           e2e_file = destination / "tests" / "browser_e2e.py"
           e2e_source = e2e_file.read_text(encoding="utf-8")
+          helper = """import time
+          def wait_for_video_state(page, expression, timeout):
+              deadline = time.monotonic() + timeout
+              video = page.locator("#video")
+              while time.monotonic() < deadline:
+                  if video.evaluate(expression):
+                      return
+                  time.sleep(0.1)
+              raise AssertionError("Video state was not reached within timeout: " + expression)
+          """
+          if "def wait_for_video_state(" not in e2e_source:
+              e2e_source = helper + e2e_source
           old_wait = 'page.wait_for_function("document.querySelector(\'#save-status\')?.textContent.startsWith(\'Saved\')", timeout=6000)'
           new_wait = 'page.locator("#save-status").filter(has_text="Saved").wait_for(timeout=6000)'
           replacements = e2e_source.count(old_wait)
@@ -65,18 +77,26 @@ jobs:
           e2e_source = e2e_source.replace(old_wait, new_wait)
           e2e_file.write_text(e2e_source, encoding="utf-8")
           old_video_wait = """page.wait_for_function("document.querySelector('#video').readyState >= 1", timeout=15000)"""
-          new_video_wait = """page.locator("#video").evaluate("(video) => video.readyState >= 1 || new Promise(resolve => video.addEventListener('loadedmetadata', () => resolve(true), { once: true }))", timeout=15000)"""
+          new_video_wait = """wait_for_video_state(page, "(video) => video.readyState >= 1", 15)"""
           video_replacements = e2e_source.count(old_video_wait)
           if video_replacements < 1:
               raise SystemExit(f"Expected at least one CSP-unsafe video readyState wait in {e2e_file}; found {video_replacements}.")
           e2e_source = e2e_source.replace(old_video_wait, new_video_wait)
+          old_time_wait = """page.wait_for_function("document.querySelector('#video').currentTime > 0.15", timeout=10000)"""
+          new_time_wait = """wait_for_video_state(page, "(video) => video.currentTime > 0.15", 10)"""
+          time_replacements = e2e_source.count(old_time_wait)
+          if time_replacements < 1:
+              raise SystemExit("Expected CSP-unsafe currentTime wait was not found.")
+          e2e_source = e2e_source.replace(old_time_wait, new_time_wait)
           e2e_file.write_text(e2e_source, encoding="utf-8")
           remaining_waits = [
               f"{line_number}: {line.strip()}"
               for line_number, line in enumerate(e2e_file.read_text(encoding="utf-8").splitlines(), 1)
               if "page.wait_for_function(" in line
           ]
-          print("Remaining wait_for_function calls (reviewed by browser E2E):", remaining_waits)
+          print("Remaining wait_for_function calls (must be empty):", remaining_waits)
+          if remaining_waits:
+              raise SystemExit("Unpatched wait_for_function calls remain: " + str(remaining_waits))
           if old_wait in e2e_file.read_text(encoding="utf-8"):
               raise SystemExit(f"The save-status wait was not fully replaced in {e2e_file}.")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
