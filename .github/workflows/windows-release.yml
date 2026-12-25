@@ -196,7 +196,9 @@ jobs:
         run: npm run test:e2e
 
       - name: Build Windows NSIS installer and CycloneDX SBOM
-        run: npm run build:desktop
+        # electron-builder detects CI and otherwise attempts an implicit GitHub publish.
+        # Publishing is handled only by the explicit release step after smoke tests.
+        run: npm run build:desktop -- --publish never
 
       - name: Install, launch, edit, export, restart, reinstall and uninstall smoke test
         shell: pwsh
