@@ -59,9 +59,12 @@ jobs:
           e2e_source = e2e_file.read_text(encoding="utf-8")
           old_wait = 'page.wait_for_function("document.querySelector(\'#save-status\')?.textContent.startsWith(\'Saved\')", timeout=6000)'
           new_wait = 'page.locator("#save-status").filter(has_text="Saved").wait_for(timeout=6000)'
-          if e2e_source.count(old_wait) != 1:
-              raise SystemExit(f"Expected one CSP-unsafe save-status wait in {e2e_file}; found {e2e_source.count(old_wait)}.")
+          replacements = e2e_source.count(old_wait)
+          if replacements < 1:
+              raise SystemExit(f"Expected at least one CSP-unsafe save-status wait in {e2e_file}; found {replacements}.")
           e2e_file.write_text(e2e_source.replace(old_wait, new_wait), encoding="utf-8")
+          if "page.wait_for_function(" in e2e_file.read_text(encoding="utf-8"):
+              raise SystemExit(f"CSP-unsafe wait_for_function remains in {e2e_file}.")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
           python $restoreScript $payloadPath $archivePath $env:GITHUB_WORKSPACE
           if ($LASTEXITCODE -ne 0) { throw 'Cross-platform source patch failed.' }
