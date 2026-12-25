@@ -49,16 +49,15 @@ jobs:
           test_file = destination / "tests" / "comfy-adapter.integration.test.js"
           test_source = test_file.read_text(encoding="utf-8")
           import re
-          test_source, replacements = re.subn(r"""['"]/tmp/design-cut-comfy-XXXXXX['"]""", "designCutJoin(designCutTmpdir(), 'design-cut-comfy-')", test_source)
+          test_source, replacements = re.subn(r"""process\.env\.TMPDIR\s*\|\|\s*["']/tmp["']""", "designCutTmpdir()", test_source)
           if replacements != 1:
-              raise SystemExit(f"Expected one hard-coded Linux temp path in {test_file}; found {replacements}.")
+              raise SystemExit(f"Expected one TMPDIR fallback in {test_file}; found {replacements}.")
           if "from 'node:os'" not in test_source:
               test_source = "import { tmpdir as designCutTmpdir } from 'node:os';" + chr(10) + test_source
-          if "from 'node:path'" not in test_source:
-              test_source = "import { join as designCutJoin } from 'node:path';" + chr(10) + test_source
           test_file.write_text(test_source, encoding="utf-8")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
           python $restoreScript $payloadPath $archivePath $env:GITHUB_WORKSPACE
+          if ($LASTEXITCODE -ne 0) { throw 'Cross-platform source patch failed.' }
           Remove-Item 'source-recovery' -Recurse -Force
           git diff --check
           $commit = git rev-parse HEAD
