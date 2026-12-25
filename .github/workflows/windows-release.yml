@@ -46,17 +46,21 @@ jobs:
           archive.write_bytes(base64.b85decode(payload.read_text(encoding="ascii")))
           with tarfile.open(archive, "r:xz") as bundle:
               bundle.extractall(path=destination, filter="data")
+          test_file = destination / "tests" / "comfy-adapter.integration.test.js"
+          test_source = test_file.read_text(encoding="utf-8")
+          import re
+          test_source, replacements = re.subn(r"""(['"])/tmp/design-cut-comfy-XXXXXX\\1""", "designCutJoin(designCutTmpdir(), 'design-cut-comfy-')", test_source)
+          if replacements != 1:
+              raise SystemExit(f"Expected one hard-coded Linux temp path in {test_file}; found {replacements}.")
+          if "designCutTmpdir" not in test_source:
+              test_source = "import { tmpdir as designCutTmpdir } from 'node:os';\\n" + test_source
+          if "designCutJoin" not in test_source:
+              test_source = "import { join as designCutJoin } from 'node:path';\\n" + test_source
+          test_file.write_text(test_source, encoding="utf-8")
           '@ | Set-Content -Path $restoreScript -Encoding UTF8
           python $restoreScript $payloadPath $archivePath $env:GITHUB_WORKSPACE
           Remove-Item 'source-recovery' -Recurse -Force
           git diff --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git diff --cached --check
-          git diff --cached --stat
-          git commit -m 'fix: complete Windows installer build pipeline'
-          git push origin 'HEAD:codex/windows-installer-v0.3.0-api'
           $commit = git rev-parse HEAD
           "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "Build source commit: $commit" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
