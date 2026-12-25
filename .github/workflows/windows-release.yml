@@ -57,16 +57,7 @@ jobs:
           test_file.write_text(test_source, encoding="utf-8")
           e2e_file = destination / "tests" / "browser_e2e.py"
           e2e_source = e2e_file.read_text(encoding="utf-8")
-          helper = """import time
-          def wait_for_video_state(page, expression, timeout):
-              deadline = time.monotonic() + timeout
-              video = page.locator("#video")
-              while time.monotonic() < deadline:
-                  if video.evaluate(expression):
-                      return
-                  time.sleep(0.1)
-              raise AssertionError("Video state was not reached within timeout: " + expression)
-          """
+          helper = "import time" + chr(10) + "def wait_for_video_state(page, expression, timeout):" + chr(10) + "    deadline = time.monotonic() + timeout" + chr(10) + "    video = page.locator(\"#video\")" + chr(10) + "    while time.monotonic() < deadline:" + chr(10) + "        if video.evaluate(expression):" + chr(10) + "            return" + chr(10) + "        time.sleep(0.1)" + chr(10) + "    raise AssertionError(\"Video state was not reached within timeout: \" + expression)" + chr(10)
           if "def wait_for_video_state(" not in e2e_source:
               e2e_source = helper + e2e_source
           old_wait = 'page.wait_for_function("document.querySelector(\'#save-status\')?.textContent.startsWith(\'Saved\')", timeout=6000)'
