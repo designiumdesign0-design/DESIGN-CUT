@@ -125,7 +125,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Windows Media Foundation H.264 encoder smoke test failed.' }
           $license | Set-Content -Encoding UTF8 'packaging/licenses/FFmpeg-LICENSE.txt'
           $buildconf | Set-Content -Encoding UTF8 'packaging/licenses/FFmpeg-BUILD-CONFIG.txt'
-          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/COPYING.LGPLv2.1' -OutFile 'packaging/licenses/COPYING.LGPLv2.1'
+          $licenseUrl = 'https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/COPYING.LGPLv2.1'
+          $licensePath = 'packaging/licenses/COPYING.LGPLv2.1'
+          $licenseDownloaded = $false
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            try {
+              Invoke-WebRequest -Uri $licenseUrl -OutFile $licensePath -TimeoutSec 60
+              if ((Get-Item $licensePath).Length -lt 1000) { throw 'Downloaded LGPL license file is unexpectedly small.' }
+              $licenseDownloaded = $true
+              break
+            } catch {
+              if ($attempt -eq 5) { throw }
+              Start-Sleep -Seconds ([Math]::Min(2 * $attempt, 10))
+            }
+          }
+          if (!$licenseDownloaded) { throw 'Unable to download the FFmpeg LGPL license after five attempts.' }
           @"
           FFmpeg binary source: $url
           FFmpeg source: https://github.com/FFmpeg/FFmpeg
