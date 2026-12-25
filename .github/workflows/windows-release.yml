@@ -79,6 +79,18 @@ jobs:
           if time_replacements < 1:
               raise SystemExit("Expected CSP-unsafe currentTime wait was not found.")
           e2e_source = e2e_source.replace(old_time_wait, new_time_wait)
+          old_position_wait = """page.wait_for_function("Math.abs(document.querySelector('#video').currentTime-0.8)<0.15", timeout=5000)"""
+          new_position_wait = """wait_for_video_state(page, "(video) => Math.abs(video.currentTime - 0.8) < 0.15", 5)"""
+          position_replacements = e2e_source.count(old_position_wait)
+          if position_replacements < 1:
+              raise SystemExit("Expected CSP-unsafe video position wait was not found.")
+          e2e_source = e2e_source.replace(old_position_wait, new_position_wait)
+          old_render_wait = """page.wait_for_function("document.querySelector('#render-state')?.textContent.includes('completed')", timeout=60000)"""
+          new_render_wait = """page.locator("#render-state").filter(has_text="completed").wait_for(timeout=60000)"""
+          render_replacements = e2e_source.count(old_render_wait)
+          if render_replacements < 1:
+              raise SystemExit("Expected render completion wait was not found.")
+          e2e_source = e2e_source.replace(old_render_wait, new_render_wait)
           e2e_file.write_text(e2e_source, encoding="utf-8")
           remaining_waits = [
               f"{line_number}: {line.strip()}"
